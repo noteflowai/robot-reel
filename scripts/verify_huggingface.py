@@ -24,8 +24,25 @@ CREATOR_VARIABLE = re.compile(
 )
 
 
-def served_bytes(name, body):
-    return CREATOR_VARIABLE.sub(b"", body, count=1) if name.endswith(".html") else body
+ROBOT_REEL_SPACE = "glayguo/robot-reel"
+_THUMBNAIL_URL = b"https://huggingface.co/spaces/glayguo/robot-reel/resolve/main/thumbnail.png"
+SOCIAL_PREVIEW = (
+    b'<meta property="og:title" content="Robot Reel">'
+    b'<meta property="og:description" content="Inspect VLA outcomes, Microduck joints and GPU cloth.">'
+    b'<meta property="og:image" content="' + _THUMBNAIL_URL + b'">'
+    b'<meta name="twitter:card" content="summary_large_image">'
+    b'<meta name="twitter:image" content="' + _THUMBNAIL_URL + b'">'
+)
+
+
+def served_bytes(name, body, *, repo_id=None):
+    if not name.endswith(".html"):
+        return body
+    body = CREATOR_VARIABLE.sub(b"", body, count=1)
+    if repo_id == ROBOT_REEL_SPACE:
+        # The static host appends this exact preview block to the head.
+        body = body.replace(SOCIAL_PREVIEW + b"</head>", b"</head>", 1)
+    return body
 
 
 def verify_objects(directory, record, entries):
@@ -58,7 +75,7 @@ def verify_objects(directory, record, entries):
     return {"verified_files": len(expected), "unmanaged_files": sorted(set(files)-expected)}
 
 
-def verify_live(directory, host, *, timeout=120):
+def verify_live(directory, host, *, timeout=120, repo_id=None):
     """Wait for the public CDN to serve the exact manifest, viewers and thumbnail."""
     url = urlsplit(host)
     if (url.scheme != "https" or not (url.hostname or "").endswith(".hf.space")
@@ -81,8 +98,11 @@ def verify_live(directory, host, *, timeout=120):
             try:
                 with urlopen(request, timeout=min(10, remaining)) as response:
                     # Bound a malformed or unexpected response to the expected file size.
-                    body = response.read(len(pending[name])+257)
-                if served_bytes(name, body) == pending[name]:
+                    overhead = 257 if name.endswith(".html") else 1
+                    if name.endswith(".html") and repo_id == ROBOT_REEL_SPACE:
+                        overhead += len(SOCIAL_PREVIEW)
+                    body = response.read(len(pending[name]) + overhead)
+                if served_bytes(name, body, repo_id=repo_id) == pending[name]:
                     del pending[name]
                     reasons.pop(name, None)
                 else:
@@ -119,7 +139,7 @@ def verify_publication(directory, repo_id, *, revision=None, timeout=120):
         raise ValueError("Space head differs from the uploaded commit")
     result = verify_objects(directory, record, api.list_repo_tree(
         repo_id, repo_type="space", revision=revision, recursive=True))
-    result["live_files"] = verify_live(directory, info.host, timeout=timeout)
+    result["live_files"] = verify_live(directory, info.host, timeout=timeout, repo_id=repo_id)
     current = api.space_info(repo_id)
     if current.sha != revision:
         raise ValueError("Space changed during readback; verify its current artifact separately")
@@ -127,7 +147,7 @@ def verify_publication(directory, repo_id, *, revision=None, timeout=120):
         raise ValueError("Space is not running after public readback")
     return {**result, "repo_id": repo_id, "source_commit": record["source_commit"],
             "hub_commit": revision, "public_app_url": info.host, "anonymous_readback": True,
-            "html_normalization": "Only the Hub's injected SPACE_CREATOR_USER_ID assignment"}
+            "html_normalization": "Only the Hub's injected creator ID and the exact Robot Reel social preview tags"}
 
 
 if __name__ == "__main__":

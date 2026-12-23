@@ -66,10 +66,11 @@ cannot publish. Obsolete main commits are skipped.
 After uploading, the workflow reads the Space back **without authentication**.
 It checks every artifact file's Git blob or LFS content ID at the uploaded Hub
 commit, then checks the publicly served manifest, homepage, four viewers and
-thumbnail against the same artifact. The static host inserts a creator-ID
-assignment at the start of `<head>`; the HTML comparison recognizes only that
-exact metadata shape and compares every remaining byte. Arbitrary injected
-scripts or changed page contents cannot pass. A short bounded retry handles CDN
+thumbnail against the same artifact. The HTML comparison allows the static
+host's exact creator-ID assignment at the start of `<head>` and the known
+Robot Reel social preview tags immediately before `</head>`. It compares
+every remaining byte. Unexpected metadata, scripts or changed page contents
+cannot pass. A short bounded retry handles CDN
 propagation; missing files, changed bytes, a private page or a superseding commit
 cannot report successful readback. Unmanaged remote files are reported and
 preserved.

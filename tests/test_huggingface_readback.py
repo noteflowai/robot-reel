@@ -9,7 +9,9 @@ import unittest
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
 
-from scripts.verify_huggingface import LABS, MANIFEST, served_bytes, verify_live, verify_objects, verify_publication
+from scripts.verify_huggingface import (
+    LABS, MANIFEST, ROBOT_REEL_SPACE, served_bytes, verify_live, verify_objects, verify_publication,
+)
 
 
 class HuggingFaceReadbackTests(unittest.TestCase):
@@ -90,6 +92,41 @@ class HuggingFaceReadbackTests(unittest.TestCase):
         ):
             with self.subTest(changed=changed):
                 self.assertNotEqual(served_bytes("index.html", changed), original)
+
+    def test_public_readback_allows_only_the_exact_robot_reel_preview_block(self):
+        original = b'<html><head><title>Recorded experiment</title></head><body>Evidence</body></html>'
+        creator = (b'<script>window.huggingface={variables:'
+                   b'{"SPACE_CREATOR_USER_ID":"0123456789abcdef01234567"}};</script>')
+        thumbnail = b"https://huggingface.co/spaces/glayguo/robot-reel/resolve/main/thumbnail.png"
+        preview = (
+            b'<meta property="og:title" content="Robot Reel">'
+            b'<meta property="og:description" content="Inspect VLA outcomes, Microduck joints and GPU cloth.">'
+            b'<meta property="og:image" content="' + thumbnail + b'">'
+            b'<meta name="twitter:card" content="summary_large_image">'
+            b'<meta name="twitter:image" content="' + thumbnail + b'">'
+        )
+        with_creator = original.replace(b"<head>", b"<head>" + creator)
+        served = with_creator.replace(b"</head>", preview + b"</head>")
+        (self.root / "index.html").write_bytes(original)
+
+        def fetch(request, **kwargs):
+            name = request.full_url.removeprefix("https://demo.static.hf.space/")
+            return io.BytesIO(served if name == "index.html" else (self.root / name).read_bytes())
+
+        with patch("scripts.verify_huggingface.urlopen", side_effect=fetch):
+            self.assertIn("index.html", verify_live(self.root, "https://demo.static.hf.space",
+                                                   timeout=1, repo_id=ROBOT_REEL_SPACE))
+        self.assertNotEqual(served_bytes("index.html", served, repo_id="another/space"), original)
+        for changed in (
+            served.replace(b"Robot Reel", b"Different title"),
+            served.replace(b"thumbnail.png", b"substitute.png"),
+            served.replace(preview, preview + b"<meta name='extra' content='x'>"),
+            served.replace(preview, preview + preview),
+            with_creator.replace(b"</body>", preview + b"</body>"),
+            served.replace(b"Evidence", b"Different evidence"),
+        ):
+            with self.subTest(changed=changed):
+                self.assertNotEqual(served_bytes("index.html", changed, repo_id=ROBOT_REEL_SPACE), original)
 
     def test_permanent_http_failure_and_stale_deployment_cannot_pass(self):
         error = HTTPError("https://demo.hf.space", 403, "not public", {}, None)
