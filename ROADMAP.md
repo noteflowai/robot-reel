@@ -1,8 +1,16 @@
 # Robot Reel roadmap
 
-Updated: 2026-09-29 · Owner: NoteFlowAI maintainer · Review: weekly, with a monthly product decision.
+Updated: 2026-12-28 · Owner: NoteFlowAI maintainer · Review: weekly, with a monthly product decision.
 
 This is the current proposed product direction. “Now / Next / Later” expresses priority, not promised release dates. The earlier [research roadmap](docs/roadmap.zh-CN.md) remains useful background.
+
+## Status 2026-12-28
+
+- Latest release: v0.19.5. The repository has 8 stars. Release assets were downloaded about 1,100 times; downloads are not successful use.
+- No issue or pull request from someone outside the project since 2026-09-01.
+- `docs/validation/external-trials.json` still counts 0 independent first-use attempts.
+
+**Next quarter:** RR-01 stays the one active milestone. Get the first independent trial before adding any lab or view. Fixes to the install-to-first-replay path and justified no-change results are the expected work.
 
 ## User and outcome
 
