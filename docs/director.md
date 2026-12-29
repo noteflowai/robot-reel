@@ -47,7 +47,7 @@ on another system. Open the resulting `index.html` next to its media.
 ## Connect an agent over MCP
 
 Install `pip install -e '.[director]'` in the normal Robot Reel environment.
-The MCP SDK is pinned to 2.1.1, compatible with the existing Strands runtime.
+The MCP SDK is pinned to 2.2.0.
 Configure an MCP client with this local stdio server; replace the two absolute
 paths with your checkout and interpreter:
 
