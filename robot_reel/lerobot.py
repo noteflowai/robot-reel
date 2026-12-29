@@ -394,21 +394,41 @@ def export(source, episode, output, revision=None, crf=23):
     except metadata.PackageNotFoundError:
         version = None
     trace["exporter"] = {"robot_reel": version, "video": f"H.264 yuv420p crf {crf}, {trace['length']} frames per camera"}
-    (output/"cameras").mkdir(parents=True, exist_ok=True)
-    for camera in trace["cameras"]:
-        target = output/camera["file"]
-        if camera["kind"] == "video":
-            encode_video(source, camera, trace["length"], trace["fps"], target, crf)
-        else:
-            encode_images(source, camera, trace["length"], trace["fps"], target, crf, episode)
-    validate_trace(trace)
-    (output/"episode.json").write_text(json.dumps(trace, indent=1, allow_nan=False)+"\n")
-    export_viewer(trace, output/"index.html")
+    created = not output.exists()
     files = ["episode.json", "index.html", *(c["file"] for c in trace["cameras"])]
-    (output/"manifest.json").write_text(json.dumps({
-        "schema": SCHEMA, "sha256": {name: digest(output/name) for name in sorted(files)},
-    }, indent=2)+"\n")
-    return check_media(output)
+    try:
+        (output/"cameras").mkdir(parents=True, exist_ok=True)
+        for camera in trace["cameras"]:
+            target = output/camera["file"]
+            if camera["kind"] == "video":
+                encode_video(source, camera, trace["length"], trace["fps"], target, crf)
+            else:
+                encode_images(source, camera, trace["length"], trace["fps"], target, crf, episode)
+        validate_trace(trace)
+        (output/"episode.json").write_text(json.dumps(trace, indent=1, allow_nan=False)+"\n")
+        export_viewer(trace, output/"index.html")
+        (output/"manifest.json").write_text(json.dumps({
+            "schema": SCHEMA, "sha256": {name: digest(output/name) for name in sorted(files)},
+        }, indent=2)+"\n")
+        return check_media(output)
+    except BaseException:
+        # Includes KeyboardInterrupt: leave the path ready for the same command.
+        remove_failed_export(output, [*files, "manifest.json"], created)
+        raise
+
+
+def remove_failed_export(output, names, remove_output):
+    """Best-effort removal of one failed export's own files; never a recursive delete."""
+    for name in names:
+        try:
+            (output/name).unlink()
+        except OSError:
+            pass  # Keep going; the caller reports the export error, not this one.
+    for directory in [output/"cameras", *([output] if remove_output else [])]:
+        try:
+            directory.rmdir()  # Succeeds only when empty.
+        except OSError:
+            pass
 
 
 def finite(values):
