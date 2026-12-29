@@ -17,7 +17,7 @@ joints, 303 frames at 30 fps.
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install 'robot-reel[lerobot]==0.19.5'
+python -m pip install 'robot-reel[lerobot]==0.19.6'
 
 # Any public Hub dataset; only the files this episode needs are downloaded.
 robot-reel lerobot lerobot/svla_so101_pickplace --episode 0 --output artifacts/so101
@@ -199,6 +199,20 @@ you kept, or re-export.
 - The replay shows what the dataset recorded. It does not judge success,
   calibrate units or infer contacts.
 
+### Retrying a failed export
+
+If an export fails or you interrupt it (Ctrl+C) while it is encoding, writing or
+running its final frame-count check, it removes the files it wrote. Fix the
+reported cause and rerun the same command. An `--output` directory that was
+already there, empty, is kept. Files that the export did not write are left in
+place, and so is their directory. Parent directories created for a nested
+`--output` may remain.
+
+Cleanup is best effort. A process that is killed outright, a power loss or a
+second filesystem error can still leave files behind, as can a failed export from
+an earlier release. In that case use a fresh `--output` or delete the directory
+yourself.
+
 ### Timeline errors
 
 Every frame must carry `frame_index` 0..length-1 exactly once, with a finite
@@ -239,8 +253,8 @@ the dataset root. It never prints an absolute host path or a Hub cache directory
 - `KEY: cannot read camera video videos/KEY/chunk-000/file-000.mp4 (CAUSE). …`
   The video exists but ffmpeg cannot decode it (truncated download, wrong file).
   `CAUSE` is ffmpeg's last error line. Check that the file plays in a video
-  player, then re-download the dataset or re-encode that camera. The partly
-  written output folder stays; export again into a fresh `--output` directory.
+  player, then re-download the dataset or re-encode that camera. The failed
+  export removes what it wrote, so run the same command again.
 
 A video that is absent is still reported as `Missing dataset file: videos/…`
 before any file is written. Per-frame image errors (`frame i has no embedded
