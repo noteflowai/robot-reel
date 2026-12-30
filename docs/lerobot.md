@@ -33,6 +33,12 @@ using the host's existing pip cache. These are one-machine measurements, not
 a prediction for other networks or datasets; no GPU is used for this workflow.
 Private or gated Hub datasets use your existing `hf auth login` token.
 
+A Hub failure exits with status 2 and an `error:` line that names the dataset
+and the next step: check the spelling or sign in (not found), request access
+(gated), fix `--revision`, or check the network and `HF_HUB_OFFLINE`. A Hub
+export needs the network even when its files are cached. To work offline, pass a
+local dataset directory.
+
 For a pinned dataset revision, expected verification counts and an offline
 collaborator handoff, follow [First dataset review](first-dataset-review.md).
 

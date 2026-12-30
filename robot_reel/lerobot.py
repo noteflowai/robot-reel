@@ -13,6 +13,7 @@ LeRobot library itself is not imported. --verify alone uses only the standard
 library; --check-media adds the bundled ffmpeg. Formats v2.0, v2.1 and v3.0 are supported.
 """
 import argparse
+from contextlib import contextmanager
 from importlib import metadata
 import json
 import math
@@ -80,6 +81,53 @@ def reader_signature(html):
     return start >= 0 and end > start and FINDING_READER in html[start:end]
 
 
+def hub_message(exc, repo_id, revision=None, name=None):
+    """One actionable line for a Hub failure, or None when the error is not from the Hub."""
+    from huggingface_hub import errors
+    page = f"{HUB}{repo_id}"
+    # GatedRepoError subclasses RepositoryNotFoundError, and LocalEntryNotFoundError
+    # subclasses EntryNotFoundError, so the narrower class is tested first.
+    if isinstance(exc, errors.GatedRepoError):
+        return (f"{repo_id}: this dataset is gated. Request access at {page}, then run 'hf auth login' "
+                "(or set HF_TOKEN) with that account and retry")
+    if isinstance(exc, errors.RepositoryNotFoundError):
+        return (f"{repo_id}: dataset not found on the Hugging Face Hub, or it is private. Check the spelling; "
+                "for a private dataset run 'hf auth login' (or set HF_TOKEN). For a local dataset, pass "
+                "the directory that contains meta/info.json")
+    if isinstance(exc, errors.RevisionNotFoundError):
+        return (f"{repo_id}: revision {revision!r} not found. Omit --revision or pass an existing "
+                "branch, tag or commit")
+    cause = exc
+    if isinstance(exc, errors.LocalEntryNotFoundError):
+        cause = exc.__cause__ or exc
+    elif isinstance(exc, errors.EntryNotFoundError):
+        hint = "; this repository is not a LeRobotDataset" if name == "meta/info.json" else ""
+        return f"Missing dataset file: {name} (not in {repo_id}){hint}"
+    status = getattr(getattr(cause, "response", None), "status_code", None)
+    if status is not None:
+        hint = "run 'hf auth login' for a higher rate limit or " if status == 429 else "check 'hf auth whoami' or "
+        return f"{repo_id}: the Hugging Face Hub answered HTTP {status}; {hint}retry later"
+    offline = isinstance(cause, errors.OfflineModeIsEnabled)
+    # httpx, httpx2 or requests, depending on the huggingface_hub release, could not complete the request.
+    network = type(cause).__module__.split(".")[0] in ("httpx", "httpx2", "requests")
+    if offline or network or isinstance(exc, errors.LocalEntryNotFoundError):
+        reason = "HF_HUB_OFFLINE is set; unset it" if offline else "check the network and proxy settings"
+        return (f"{repo_id}: cannot reach the Hugging Face Hub ({reason}), or pass a local dataset "
+                "directory that contains meta/info.json")
+    return None
+
+
+@contextmanager
+def hub_errors(repo_id, revision=None, name=None):
+    try:
+        yield
+    except Exception as exc:
+        message = hub_message(exc, repo_id, revision, name)
+        if message is None:
+            raise
+        raise ValueError(message) from exc
+
+
 class Source:
     """A local dataset root or a Hugging Face dataset pinned to one commit."""
 
@@ -95,7 +143,8 @@ class Source:
         from huggingface_hub import HfApi
         self.api = HfApi()
         self.root, self.repo_id = None, str(source)
-        info = self.api.dataset_info(self.repo_id, revision=revision)
+        with hub_errors(self.repo_id, revision):
+            info = self.api.dataset_info(self.repo_id, revision=revision)
         self.revision = info.sha
         license = getattr(info.card_data, "license", None) if info.card_data else None
         self.license = license if isinstance(license, str) else None
@@ -107,14 +156,16 @@ class Source:
                 raise ValueError(f"Missing dataset file: {name}")
             return path
         from huggingface_hub import hf_hub_download
-        return Path(hf_hub_download(self.repo_id, name, repo_type="dataset", revision=self.revision))
+        with hub_errors(self.repo_id, self.revision, name):
+            return Path(hf_hub_download(self.repo_id, name, repo_type="dataset", revision=self.revision))
 
     def parquet(self, prefix):
         if self.root:
             names = [p.relative_to(self.root).as_posix() for p in (self.root/prefix).rglob("*.parquet")]
         else:
-            names = [n for n in self.api.list_repo_files(self.repo_id, repo_type="dataset", revision=self.revision)
-                     if n.startswith(prefix+"/") and n.endswith(".parquet")]
+            with hub_errors(self.repo_id, self.revision):
+                files = self.api.list_repo_files(self.repo_id, repo_type="dataset", revision=self.revision)
+            names = [n for n in files if n.startswith(prefix+"/") and n.endswith(".parquet")]
         return sorted(names)
 
     def describe(self):
