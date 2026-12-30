@@ -18,6 +18,9 @@ The normal recording packs pin MuJoCo 3.13.0. LeRobot 0.6.1 uses MuJoCo 3.8.1;
 install this recorder in a **separate Python 3.12 environment**. Do not install
 the base Robot Reel package into that environment.
 
+> The pins in `requirements/vla*.txt` record the environment of the saved runs, and some have known security
+> advisories. Use them only to reproduce, in an isolated environment, never in production.
+
 ```bash
 python3.12 -m venv .venv-vla
 .venv-vla/bin/python -m pip install -r requirements/vla.txt
