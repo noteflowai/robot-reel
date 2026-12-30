@@ -12,7 +12,7 @@ This is the current proposed product direction. “Now / Next / Later” express
 
 **Next quarter:** RR-01 stays the one active milestone. Get the first independent trial before adding any lab or view. Fixes to the install-to-first-replay path and justified no-change results are the expected work.
 
-**Candidate from the 2026-12-30 upstream review** (not yet verified, no date): after RR-01's first trial, show which episode of a LeRobot evaluation failed from the files `lerobot-eval` writes (LeRobot 0.7.1 keeps per-episode metrics and seeds). Check the file format first.
+**Order set 2026-12-30, from the user's side:** first, have three people replay an episode of their own (RR-01), before any new feature. The invitation is a public or direct message and needs the owner's approval before it is sent.
 
 ## User and outcome
 
