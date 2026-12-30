@@ -304,9 +304,6 @@ runner when one is available.
 For CUDA inference, create the separate environment and run a real device
 check before collecting anything:
 
-> The pins in `requirements/vla*.txt` record the environment of the saved runs, and some have known security
-> advisories. Use them only to reproduce, in an isolated environment, never in production.
-
 ```bash
 python3 -m venv .venv-vla-gpu
 .venv-vla-gpu/bin/python -m pip install -r requirements/vla-gpu.txt
