@@ -12,6 +12,8 @@ This is the current proposed product direction. “Now / Next / Later” express
 
 **Next quarter:** RR-01 stays the one active milestone. Get the first independent trial before adding any lab or view. Fixes to the install-to-first-replay path and justified no-change results are the expected work.
 
+**Order set 2026-12-30, from the user's side:** first, have three people replay an episode of their own (RR-01), before any new feature. The invitation is a public or direct message and needs the owner's approval before it is sent.
+
 ## User and outcome
 
 Help a robotics practitioner answer: **what failed in my recorded experiment, where did it fail, and what evidence supports my next change?**
