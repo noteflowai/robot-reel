@@ -7,12 +7,15 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from robot_reel.compare import digest
-from robot_reel.lerobot import export_viewer, main, validate_trace, verify
+from robot_reel.lerobot import export_viewer, hub_errors, main, validate_trace, verify
 
 SITE = Path(__file__).resolve().parents[1]/"docs/lerobot"
+HAS_HUB = importlib.util.find_spec("huggingface_hub") is not None
 HAS_READER = all(importlib.util.find_spec(m) for m in ("pyarrow", "numpy", "imageio_ffmpeg"))
 FPS, LENGTHS = 10, (6, 8)
 
@@ -77,6 +80,65 @@ class PublishedEpisodeTest(unittest.TestCase):
     def test_media_and_source_flags_require_verify(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main([str(SITE), "--check-media"])
+
+
+@unittest.skipUnless(HAS_HUB, "needs huggingface_hub")
+class HubErrorTest(unittest.TestCase):
+    REPO = "owner/data"
+
+    def error(self, cls, status=None, cause=None):
+        # Skip the constructors: their signatures differ between huggingface_hub releases.
+        exc = cls.__new__(cls)
+        Exception.__init__(exc, "library text (Request ID: x)")
+        exc.__cause__ = cause
+        if status:
+            exc.response = SimpleNamespace(status_code=status)
+        return exc
+
+    def test_hub_failures_name_the_repository_and_the_next_step(self):
+        from huggingface_hub import errors
+        offline = self.error(errors.OfflineModeIsEnabled)
+        connect, connect2 = (self.error(type("ConnectError", (Exception,), {"__module__": module}))
+                             for module in ("httpx", "httpx2"))
+        for exc, expected in (
+            (self.error(errors.RepositoryNotFoundError, 401), "not found on the Hugging Face Hub, or it is private"),
+            (self.error(errors.GatedRepoError, 403), "Request access at https://huggingface.co/datasets/owner/data"),
+            (self.error(errors.RevisionNotFoundError, 404), "revision 'nope' not found"),
+            (self.error(errors.EntryNotFoundError), "Missing dataset file: meta/info.json (not in owner/data)"),
+            (self.error(errors.HfHubHTTPError, 429), "HTTP 429; run 'hf auth login'"),
+            (offline, "HF_HUB_OFFLINE is set"),
+            (self.error(errors.LocalEntryNotFoundError, cause=offline), "HF_HUB_OFFLINE is set"),
+            (self.error(errors.LocalEntryNotFoundError), "check the network and proxy"),
+            (connect, "check the network and proxy"),
+            (connect2, "check the network and proxy"),
+        ):
+            with self.subTest(type(exc).__name__), self.assertRaises(ValueError) as caught:
+                with hub_errors(self.REPO, "nope", "meta/info.json"):
+                    raise exc
+            message = str(caught.exception)
+            self.assertIn(expected, message)
+            self.assertNotIn("Request ID", message)
+            self.assertNotIn("\n", message)
+            self.assertIs(caught.exception.__cause__, exc)
+
+    def test_other_errors_pass_through_unchanged(self):
+        for exc in (OSError(28, "No space left on device"), KeyError("fps")):
+            with self.assertRaises(type(exc)) as caught, hub_errors(self.REPO):
+                raise exc
+            self.assertIs(caught.exception, exc)
+
+    def test_mistyped_repository_exits_with_one_actionable_line(self):
+        from huggingface_hub import errors
+        missing = self.error(errors.RepositoryNotFoundError, 401)
+        stderr = io.StringIO()
+        with tempfile.TemporaryDirectory() as temporary, \
+                patch("huggingface_hub.HfApi.dataset_info", side_effect=missing), \
+                patch.dict("sys.modules", {"pyarrow": SimpleNamespace()}), \
+                redirect_stderr(stderr), self.assertRaises(SystemExit) as caught:
+            main([self.REPO, "--output", str(Path(temporary)/"out")])
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("error: owner/data: dataset not found", stderr.getvalue())
+        self.assertNotIn("Request ID", stderr.getvalue())
 
 
 @unittest.skipUnless(HAS_READER, "Install robot-reel[lerobot] to read parquet datasets")
