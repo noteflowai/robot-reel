@@ -12,6 +12,9 @@ joints, 303 frames at 30 fps.
 
 [![Two SO-101 camera views on one clock above commanded versus measured joint curves.](lerobot/poster.png)](https://noteflowai.github.io/robot-reel/lerobot/)
 
+Looking for new data to replay? [Physical AI Radar](https://noteflowai.github.io/physical-ai-radar/en/) lists newly
+released robotics datasets; its LeRobot picks come with the command to replay them.
+
 ## Quick start
 
 ```bash
