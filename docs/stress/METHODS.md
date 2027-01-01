@@ -366,7 +366,7 @@ For the published 30-trial experiment, use:
 
 ```bash
 python -m robot_reel.stress_site artifacts/stress-gpu-30 artifacts/stress-published \
-  --archive-href https://github.com/noteflowai/robot-reel/releases/download/stress-evidence-20260920-q8/robot-reel-stress-experiment.zip
+  --archive-href https://github.com/noteflowai/robot-reel/releases/download/stress-evidence-20270101/robot-reel-stress-experiment.zip
 ```
 
 The `stress-evidence-20260920-q8` snapshot re-encodes the sixty camera MP4s at
@@ -376,6 +376,9 @@ The 30 trials, original traces and policy-input hashes, controls, telemetry,
 outcomes and trial posters retain their previous bytes. These MP4s are lossy
 viewing derivatives; the policy-input hashes identify the original observations,
 not the pixels decoded from the re-encoded videos.
+
+The `stress-evidence-20270101` snapshot refreshes only this methodology (the
+install commands) and the viewer download link; media and trials are the q8 bytes.
 
 The preview, portable Rerun recording and Space thumbnail are rebuilt from the
 updated media as separate website assets. This is an evidence snapshot, not a
