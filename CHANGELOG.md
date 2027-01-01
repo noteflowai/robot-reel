@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- VLA recorders moved to LeRobot 0.7.1, Transformers 5.27.1 and PyTorch 2.13.0 for security advisories; old pins kept in `recorded/`.
+
 ## 0.19.6 — 2026-12-29
 
 - fix: a failed LeRobot export leaves the output directory ready for a retry. A failed or interrupted 'robot-reel lerobot' export now removes the files it wrote and re-raises the original error, so the same command can be run again once the cause is fixed. This covers failures from camera encoding through the final media check, including Ctrl+C. The Space card's install pin now matches version 0.19.6.

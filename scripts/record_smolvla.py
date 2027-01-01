@@ -52,7 +52,7 @@ def main():
     import yaml
     from huggingface_hub import snapshot_download
 
-    for name, expected in (("lerobot", "0.6.1"), ("hf-libero", "0.1.4"), ("mujoco", "3.8.1")):
+    for name, expected in (("lerobot", "0.7.1"), ("hf-libero", "0.1.5"), ("mujoco", "3.8.1")):
         if version(name) != expected:
             raise ValueError(f"Expected {name}=={expected}; use requirements/vla.txt in an isolated environment")
     torch.set_num_threads(args.threads)
@@ -76,10 +76,11 @@ def main():
     # explicitly to the pinned snapshot, avoiding its unpinned ~/.cache download.
     libero_runtime._assets_path_cache = str(asset_dir)
     from libero.libero import benchmark
-    from lerobot.envs.configs import LiberoEnv as LiberoConfig
-    from lerobot.envs.libero import LiberoEnv
+    from lerobot.envs.configs import LiberoEnvConfig as LiberoConfig
+    from lerobot.sim.integrations.libero import LiberoEnv
     from lerobot.envs.utils import preprocess_observation
     from lerobot.policies.factory import make_pre_post_processors
+    from lerobot.processor import LiberoProcessorStep, PolicyProcessorPipeline
     from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
     from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 
@@ -99,7 +100,9 @@ def main():
         postprocessor_overrides={"device_processor": {"device": "cpu"}},
     )
     env_cfg = LiberoConfig(task="libero_spatial", task_ids=[args.task_id], observation_height=256, observation_width=256)
-    env_pre, env_post = env_cfg.get_env_processors()
+    # LeRobot 0.7 returns identity here; the LIBERO state step is added by hand, as 0.6.1 did.
+    _, env_post = env_cfg.get_env_processors()
+    env_pre = PolicyProcessorPipeline(steps=[LiberoProcessorStep()])
     suite = benchmark.get_benchmark_dict()["libero_spatial"]()
     raw_env = LiberoEnv(
         task_suite=suite, task_id=args.task_id, task_suite_name="libero_spatial",

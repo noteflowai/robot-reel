@@ -28,7 +28,8 @@ def validate_trace(trace):
     source = trace.get("source", {})
     if not isinstance(source, dict) or source.get("kind") != "policy_rollout" or source.get("device") not in ("cpu", "cuda") or source.get("control_mode") != "relative":
         raise ValueError("Unsupported VLA provenance")
-    if source.get("policy") != "HuggingFaceVLA/smolvla_libero" or source.get("versions", {}).get("lerobot") != "0.6.1":
+    # 0.6.1: the saved runs; 0.7.1: the current recorder.
+    if source.get("policy") != "HuggingFaceVLA/smolvla_libero" or source.get("versions", {}).get("lerobot") not in ("0.6.1", "0.7.1"):
         raise ValueError("Unsupported policy adapter")
     for key, length in (("policy_revision", 40), ("vlm_revision", 40), ("assets_revision", 40), ("checkpoint_sha256", 64)):
         if not isinstance(source.get(key), str) or not re.fullmatch(f"[a-f0-9]{{{length}}}", source[key]):

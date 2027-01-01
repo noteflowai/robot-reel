@@ -110,9 +110,9 @@ def validate_run(trace, document):
         or source.get("assets_revision") != "0b3ea86be5fe169d0fd036ae63d1070ec09e90f6"
         or source.get("denoising_steps") != 10 or source.get("settle_steps") != 10
         or source.get("hard_reset") is not True
-        or any(source["versions"].get(k) != v for k, v in (
-            ("lerobot", "0.6.1"), ("hf-libero", "0.1.4"), ("robosuite", "1.4.0"), ("mujoco", "3.8.1"),
-        ))
+        or (source["versions"].get("lerobot"), source["versions"].get("hf-libero")) not in (
+            ("0.6.1", "0.1.4"), ("0.7.1", "0.1.5"))  # saved runs, current recorder
+        or source["versions"].get("robosuite") != "1.4.0" or source["versions"].get("mujoco") != "3.8.1"
     ):
         raise ValueError("Trial differs from the pinned policy or simulator configuration")
     physics = meta.get("initial_physics", {})

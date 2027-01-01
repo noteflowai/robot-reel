@@ -39,7 +39,7 @@ def load_runtime(args):
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
 
-    for name, expected in (("lerobot", "0.6.1"), ("hf-libero", "0.1.4"), ("mujoco", "3.8.1")):
+    for name, expected in (("lerobot", "0.7.1"), ("hf-libero", "0.1.5"), ("mujoco", "3.8.1")):
         if version(name) != expected:
             raise ValueError(f"Expected {name}=={expected}; use requirements/vla.txt")
     torch.set_num_threads(args.threads)
@@ -57,8 +57,9 @@ def load_runtime(args):
     import libero.libero as libero_runtime
     libero_runtime._assets_path_cache = str(asset_dir)
     from libero.libero import benchmark
-    from lerobot.envs.configs import LiberoEnv as LiberoConfig
+    from lerobot.envs.configs import LiberoEnvConfig as LiberoConfig
     from lerobot.policies.factory import make_pre_post_processors
+    from lerobot.processor import LiberoProcessorStep, PolicyProcessorPipeline
     from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
     from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 
@@ -79,7 +80,9 @@ def load_runtime(args):
         postprocessor_overrides={"device_processor": {"device": args.device}},
     )
     env_cfg = LiberoConfig(task="libero_spatial", task_ids=[0], observation_height=256, observation_width=256)
-    env_pre, env_post = env_cfg.get_env_processors()
+    # LeRobot 0.7 returns identity here; the LIBERO state step is added by hand, as 0.6.1 did.
+    _, env_post = env_cfg.get_env_processors()
+    env_pre = PolicyProcessorPipeline(steps=[LiberoProcessorStep()])
     suite = benchmark.get_benchmark_dict()["libero_spatial"]()
     versions = {name: version(name) for name in ("lerobot", "hf-libero", "robosuite", "mujoco", "torch", "transformers", "numpy")}
     cpu_name = platform.machine()
@@ -106,7 +109,7 @@ def collect(runtime, document, seed, condition, output):
     import numpy as np
     from PIL import Image
     import torch
-    from lerobot.envs.libero import LiberoEnv
+    from lerobot.sim.integrations.libero import LiberoEnv
     from lerobot.envs.utils import preprocess_observation
     from gymnasium.vector.utils import concatenate, create_empty_array
 
