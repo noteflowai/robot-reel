@@ -1,0 +1,3 @@
+# lerobot 0.7.1 still caps transformers below 5.23, which has security advisories.
+# Install with: uv pip install --override requirements/vla-override.txt -r requirements/vla.txt
+transformers==5.27.1

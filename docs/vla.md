@@ -14,16 +14,19 @@ waiting time. The demo does not claim real-time CPU inference.
 
 ## Reproduce in an isolated environment
 
-The normal recording packs pin MuJoCo 3.13.0. LeRobot 0.6.1 uses MuJoCo 3.8.1;
+The normal recording packs pin MuJoCo 3.13.0. The recorder (LeRobot 0.7.1) uses MuJoCo 3.8.1;
 install this recorder in a **separate Python 3.12 environment**. Do not install
 the base Robot Reel package into that environment.
 
-> The pins in `requirements/vla*.txt` record the environment of the saved runs, and some have known security
-> advisories. Use them only to reproduce, in an isolated environment, never in production.
+> The saved run used LeRobot 0.6.1; those pins are kept in [recorded/vla-environment](../recorded/vla-environment/).
+> `requirements/vla*.txt` are newer, without the known security advisories. Rerunning task 0, seed 0 on them
+> (2027-01-01, CPU) also succeeded after 76 actions. LeRobot 0.7.1 still caps Transformers below the fixed
+> version, so install with `uv` and the override file.
 
 ```bash
 python3.12 -m venv .venv-vla
-.venv-vla/bin/python -m pip install -r requirements/vla.txt
+uv pip install -p .venv-vla --index-strategy unsafe-best-match \
+  --override requirements/vla-override.txt -r requirements/vla.txt
 MUJOCO_GL=egl .venv-vla/bin/python scripts/record_smolvla.py \
   --output artifacts/vla --cache artifacts/vla-cache \
   --task-id 0 --seed 0 --action-steps 10 --max-steps 280

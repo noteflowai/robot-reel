@@ -57,7 +57,8 @@ exist. The ordinary Robot Reel environment has a different MuJoCo pin:
 
 ```bash
 python3 -m venv .venv-vla-gpu
-.venv-vla-gpu/bin/python -m pip install -r requirements/vla-gpu.txt
+uv pip install -p .venv-vla-gpu --index-strategy unsafe-best-match \
+  --override requirements/vla-override.txt -r requirements/vla-gpu.txt
 ```
 
 In the new Codex session, verify actual CUDA computation:

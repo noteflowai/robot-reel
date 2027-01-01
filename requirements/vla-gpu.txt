@@ -1,6 +1,7 @@
 # Python 3.12, CUDA-enabled PyTorch. Requires an exposed GPU and working driver.
 # Keep isolated from both the CPU VLA env and Robot Reel's MuJoCo 3.13 env.
+# Install: uv pip install --index-strategy unsafe-best-match --override requirements/vla-override.txt -r requirements/vla-gpu.txt
 --extra-index-url https://download.pytorch.org/whl/cu130
-torch==2.11.0+cu130
-torchvision==0.26.0+cu130
+torch==2.13.0+cu130
+torchvision==0.28.0+cu130
 -r vla-common.txt

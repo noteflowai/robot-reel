@@ -301,12 +301,16 @@ network access and several GB of cache/disk. A CPU experiment takes tens of
 minutes, not the eight seconds shown on the simulation clock. Prefer a GPU
 runner when one is available.
 
+The saved 30 trials used LeRobot 0.6.1; those pins are kept in `recorded/vla-environment/`. The
+requirements below are newer, without the known security advisories, and do not repeat that exact environment.
+
 For CUDA inference, create the separate environment and run a real device
 check before collecting anything:
 
 ```bash
 python3 -m venv .venv-vla-gpu
-.venv-vla-gpu/bin/python -m pip install -r requirements/vla-gpu.txt
+uv pip install -p .venv-vla-gpu --index-strategy unsafe-best-match \
+  --override requirements/vla-override.txt -r requirements/vla-gpu.txt
 .venv-vla-gpu/bin/python scripts/check_vla_gpu.py
 MUJOCO_GL=egl .venv-vla-gpu/bin/python scripts/record_stress.py \
   --device cuda --output artifacts/stress-gpu-30 --cache artifacts/vla-cache
@@ -327,7 +331,8 @@ CPU recording remains available:
 
 ```bash
 python3 -m venv .venv-vla
-.venv-vla/bin/python -m pip install -r requirements/vla.txt
+uv pip install -p .venv-vla --index-strategy unsafe-best-match \
+  --override requirements/vla-override.txt -r requirements/vla.txt
 MUJOCO_GL=egl \
   .venv-vla/bin/python scripts/record_stress.py \
   --output artifacts/stress-30 --cache artifacts/vla-cache
